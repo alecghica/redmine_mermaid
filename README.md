@@ -1,6 +1,6 @@
 # Redmine Mermaid
 
-A Redmine plugin that renders [Mermaid](https://mermaid.js.org/) diagrams in Markdown (CommonMark) code blocks. Write fenced code blocks with the `mermaid` language tag and they render as SVG diagrams when viewing issues, wiki pages, and anywhere else Redmine processes Markdown.
+A Redmine plugin that renders [Mermaid](https://mermaid.js.org/) diagrams in issues, wiki pages, and anywhere else Redmine processes text — supporting both **Markdown (CommonMark)** and **Textile** formatting.
 
 Claude Code assisted with the implementation.
 
@@ -13,9 +13,10 @@ Claude Code assisted with the implementation.
 
 ## Compatibility
 
-| Plugin Version | Redmine    | Ruby |
-|----------------|------------|------|
-| 1.0.0          | 5.x / 6.x | 3.0+ |
+| Plugin Version | Redmine    | Ruby | Text Formatting        |
+|----------------|------------|------|------------------------|
+| 1.0.0          | 5.x / 6.x | 3.0+ | CommonMark only        |
+| 1.1.1          | 5.x / 6.x | 3.0+ | CommonMark + Textile   |
 
 ## Screenshots
 
@@ -73,7 +74,9 @@ No database migrations are required.
 
 ## Usage
 
-In any Markdown text field (issue description, wiki page, comments, etc.), write a fenced code block with the `mermaid` language tag:
+### Markdown (CommonMark)
+
+Use a fenced code block with the `mermaid` language tag:
 
 ````markdown
 ```mermaid
@@ -85,14 +88,57 @@ graph TD
 ```
 ````
 
-When the page is viewed, the code block is replaced with a rendered SVG diagram.
+### Textile
+
+**Recommended — `<pre class="mermaid">`:**
+
+```
+<pre class="mermaid">
+graph TD
+    A[Start] --> B{Decision}
+    B -->|Yes| C[OK]
+    B -->|No| D[Try Again]
+    D --> B
+</pre>
+```
+
+This is the safest Textile syntax because Redmine does not process the contents of `<pre>` blocks, so arrows (`-->`) and other Mermaid syntax are preserved as-is.
+
+**Alternative — `<pre><code class="mermaid">`:**
+
+```
+<pre><code class="mermaid">
+graph TD
+    A --> B
+</code></pre>
+```
+
+**Standard mermaid.js — `<div class="mermaid">` with `<notextile>`:**
+
+```
+<notextile>
+<div class="mermaid">
+graph TD
+    A --> B
+</div>
+</notextile>
+```
+
+The `<notextile>` wrapper is required here because Textile would otherwise mangle `-->` arrows inside `<div>` blocks.
+
+When the page is viewed, the diagram source is replaced with a rendered SVG.
 
 ## How It Works
 
-1. Redmine's CommonMark pipeline converts `` ```mermaid `` blocks into `<pre><code data-language="mermaid">` HTML elements
-2. The plugin hooks into `view_layouts_base_html_head` to inject a `<script type="module">` on every page
-3. The script imports Mermaid.js from jsDelivr CDN, finds all `<code data-language="mermaid">` elements, and replaces them with rendered SVG diagrams
-4. Pages without mermaid blocks have no rendering overhead (the script exits early)
+1. The plugin hooks into `view_layouts_base_html_head` to inject a `<script type="module">` on every page
+2. The script imports Mermaid.js from jsDelivr CDN
+3. On page load it detects mermaid content in four ways:
+   - `<pre><code data-language="mermaid">` — CommonMark fenced block output
+   - `<pre><code class="mermaid">` — Textile `<pre><code>` style
+   - `<pre class="mermaid">` — Textile `<pre>` style (recommended)
+   - `<div class="mermaid">` — standard mermaid.js style
+4. Each detected element is rendered as an SVG diagram in place
+5. Pages without mermaid content have no rendering overhead (the script exits early)
 
 Non-mermaid code blocks are completely unaffected.
 

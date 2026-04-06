@@ -1,4 +1,5 @@
-pre.mermaid {
+pre.mermaid,
+div.mermaid {
   background: transparent;
   border: none;
   text-align: center;
@@ -6,26 +7,32 @@ pre.mermaid {
   overflow-x: auto;
 }
 
-pre.mermaid svg {
+pre.mermaid svg,
+div.mermaid svg {
   max-width: 100%;
   height: auto;
 }
 
-pre.mermaid[data-processed="true"] {
+pre.mermaid[data-processed="true"],
+div.mermaid[data-processed="true"] {
   background: transparent;
 }
 
 pre.mermaid .error-icon,
-pre.mermaid .error-text {
+pre.mermaid .error-text,
+div.mermaid .error-icon,
+div.mermaid .error-text {
   color: #cc0000;
 }
 
 @media print {
-  pre.mermaid {
+  pre.mermaid,
+  div.mermaid {
     page-break-inside: avoid;
   }
 
-  pre.mermaid svg {
+  pre.mermaid svg,
+  div.mermaid svg {
     max-width: 100% !important;
   }
 }

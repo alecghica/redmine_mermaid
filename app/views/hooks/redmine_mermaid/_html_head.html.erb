@@ -4,16 +4,37 @@ import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.mi
 mermaid.initialize({ startOnLoad: false, theme: 'default' });
 
 document.addEventListener('DOMContentLoaded', function() {
-  const codeBlocks = document.querySelectorAll('pre > code[data-language="mermaid"]');
-  if (codeBlocks.length === 0) return;
-
   const nodes = [];
-  codeBlocks.forEach(function(code) {
+
+  // CommonMark: ```mermaid ... ``` → <pre><code data-language="mermaid">
+  document.querySelectorAll('pre > code[data-language="mermaid"]').forEach(function(code) {
     const pre = code.parentElement;
     pre.className = 'mermaid';
     pre.textContent = code.textContent;
     nodes.push(pre);
   });
+
+  // Textile: <pre><code class="mermaid"> ... </code></pre>
+  document.querySelectorAll('pre > code.mermaid').forEach(function(code) {
+    const pre = code.parentElement;
+    if (!pre.dataset.processed) {
+      pre.className = 'mermaid';
+      pre.textContent = code.textContent;
+      nodes.push(pre);
+    }
+  });
+
+  // Textile: <pre class="mermaid"> ... </pre>
+  document.querySelectorAll('pre.mermaid:not([data-processed])').forEach(function(pre) {
+    nodes.push(pre);
+  });
+
+  // Standard mermaid.js: <div class="mermaid"> ... </div>
+  document.querySelectorAll('div.mermaid:not([data-processed])').forEach(function(div) {
+    nodes.push(div);
+  });
+
+  if (nodes.length === 0) return;
   mermaid.run({ nodes: nodes });
 });
 </script>
