@@ -3,38 +3,95 @@
 import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
 mermaid.initialize({ startOnLoad: false, theme: 'default' });
 
-document.addEventListener('DOMContentLoaded', function() {
-  const nodes = [];
+const MERMAID_CODE_SELECTOR = 'pre > code[data-language="mermaid"], pre > code.language-mermaid, pre > code.mermaid';
+const MERMAID_BLOCK_SELECTOR = 'pre.mermaid:not([data-processed]), div.mermaid:not([data-processed])';
+const MERMAID_ANY_SELECTOR = MERMAID_CODE_SELECTOR + ', ' + MERMAID_BLOCK_SELECTOR;
 
-  // CommonMark: ```mermaid ... ``` → <pre><code data-language="mermaid">
-  document.querySelectorAll('pre > code[data-language="mermaid"]').forEach(function(code) {
+let renderScheduled = false;
+let renderInProgress = false;
+let renderPending = false;
+
+function collectMermaidNodes(scope) {
+  const nodes = [];
+  const root = scope || document;
+
+  // CommonMark/Textile code blocks: <pre><code ...>...</code></pre>
+  root.querySelectorAll(MERMAID_CODE_SELECTOR).forEach(function(code) {
     const pre = code.parentElement;
-    pre.className = 'mermaid';
+    pre.classList.add('mermaid');
     pre.textContent = code.textContent;
     nodes.push(pre);
   });
 
-  // Textile: <pre><code class="mermaid"> ... </code></pre>
-  document.querySelectorAll('pre > code.mermaid').forEach(function(code) {
-    const pre = code.parentElement;
-    if (!pre.dataset.processed) {
-      pre.className = 'mermaid';
-      pre.textContent = code.textContent;
-      nodes.push(pre);
-    }
-  });
-
   // Textile: <pre class="mermaid"> ... </pre>
-  document.querySelectorAll('pre.mermaid:not([data-processed])').forEach(function(pre) {
+  root.querySelectorAll('pre.mermaid:not([data-processed])').forEach(function(pre) {
     nodes.push(pre);
   });
 
   // Standard mermaid.js: <div class="mermaid"> ... </div>
-  document.querySelectorAll('div.mermaid:not([data-processed])').forEach(function(div) {
+  root.querySelectorAll('div.mermaid:not([data-processed])').forEach(function(div) {
     nodes.push(div);
   });
 
+  return nodes;
+}
+
+async function renderMermaid(scope) {
+  if (renderInProgress) {
+    renderPending = true;
+    return;
+  }
+
+  const nodes = collectMermaidNodes(scope);
   if (nodes.length === 0) return;
-  mermaid.run({ nodes: nodes });
+
+  renderInProgress = true;
+  try {
+    await mermaid.run({ nodes: nodes });
+  } catch (error) {
+    console.error('redmine_mermaid: failed to render diagram(s)', error);
+  } finally {
+    renderInProgress = false;
+    if (renderPending) {
+      renderPending = false;
+      scheduleMermaidRender();
+    }
+  }
+}
+
+function scheduleMermaidRender(scope) {
+  if (renderScheduled) return;
+  renderScheduled = true;
+  requestAnimationFrame(function() {
+    renderScheduled = false;
+    renderMermaid(scope);
+  });
+}
+
+function containsMermaidContent(node) {
+  if (!node || node.nodeType !== Node.ELEMENT_NODE) return false;
+  if (node.matches && node.matches(MERMAID_ANY_SELECTOR)) return true;
+  return Boolean(node.querySelector && node.querySelector(MERMAID_ANY_SELECTOR));
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  scheduleMermaidRender();
+
+  const observer = new MutationObserver(function(mutations) {
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (containsMermaidContent(node)) {
+          scheduleMermaidRender();
+          return;
+        }
+      }
+    }
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  // Backup hooks for Redmine preview/tab updates that replace HTML asynchronously.
+  document.addEventListener('ajax:success', function() { scheduleMermaidRender(); });
+  document.addEventListener('turbo:load', function() { scheduleMermaidRender(); });
 });
 </script>
