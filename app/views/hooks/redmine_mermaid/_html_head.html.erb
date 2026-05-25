@@ -66,11 +66,32 @@ mermaid.initialize({ startOnLoad: false, theme: 'default' });
 
 const MERMAID_CODE_SELECTOR = 'pre > code[data-language="mermaid"], pre > code.language-mermaid, pre > code.mermaid';
 const MERMAID_BLOCK_SELECTOR = 'pre.mermaid:not([data-processed]), div.mermaid:not([data-processed])';
-const MERMAID_ANY_SELECTOR = MERMAID_CODE_SELECTOR + ', ' + MERMAID_BLOCK_SELECTOR;
+const TEXTILE_PRE_SELECTOR = '.wiki div.pre-wrapper > pre:not([data-processed])';
+const MERMAID_ANY_SELECTOR = [
+  MERMAID_CODE_SELECTOR,
+  MERMAID_BLOCK_SELECTOR,
+  TEXTILE_PRE_SELECTOR,
+].join(', ');
 
 let renderScheduled = false;
 let renderInProgress = false;
 let renderPending = false;
+
+function looksLikeMermaid(source) {
+  if (!source) return false;
+
+  const text = source.replace(/\r\n?/g, '\n').trim();
+  if (!text) return false;
+
+  const firstMeaningfulLine = text
+    .split('\n')
+    .map(function(line) { return line.trim(); })
+    .find(function(line) { return line.length > 0; });
+
+  if (!firstMeaningfulLine) return false;
+
+  return /^(graph|flowchart|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|journey|gantt|pie|gitGraph|mindmap|timeline|quadrantChart|requirementDiagram|C4Context|C4Container|C4Component|C4Dynamic|C4Deployment|packet|kanban|architecture)(\s|$)/.test(firstMeaningfulLine);
+}
 
 function collectMermaidNodes(scope) {
   const nodes = [];
@@ -92,6 +113,16 @@ function collectMermaidNodes(scope) {
   // Standard mermaid.js: <div class="mermaid"> ... </div>
   root.querySelectorAll('div.mermaid:not([data-processed])').forEach(function(div) {
     nodes.push(div);
+  });
+
+  // Redmine Textile can strip class="mermaid" and render the block as a plain
+  // <div class="pre-wrapper"><pre>...</pre></div>. Detect only content that
+  // starts with a Mermaid diagram declaration to avoid hijacking regular code.
+  root.querySelectorAll(TEXTILE_PRE_SELECTOR).forEach(function(pre) {
+    if (!pre.classList.contains('mermaid') && looksLikeMermaid(pre.textContent)) {
+      pre.classList.add('mermaid');
+      nodes.push(pre);
+    }
   });
 
   return nodes;

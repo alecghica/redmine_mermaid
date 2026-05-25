@@ -8,7 +8,7 @@ Claude Code assisted with the implementation.
 
 - Redmine 5.0+ or 6.0+
 - Ruby 3.0+
-- CommonMark text formatting enabled (Administration > Settings > General > Text formatting)
+- CommonMark or Textile text formatting enabled (Administration > Settings > General > Text formatting)
 - Internet access (Mermaid.js is loaded from jsDelivr CDN)
 
 ## Compatibility
@@ -17,6 +17,7 @@ Claude Code assisted with the implementation.
 |----------------|------------|------|------------------------|
 | 1.0.0          | 5.x / 6.x | 3.0+ | CommonMark only        |
 | 1.1.1          | 5.x / 6.x | 3.0+ | CommonMark + Textile   |
+| 1.1.2          | 5.x / 6.x | 3.0+ | CommonMark + Textile   |
 
 ## Screenshots
 
@@ -61,7 +62,7 @@ See the [Mermaid documentation](https://mermaid.js.org/intro/) for the full list
 
    ```bash
    cd /path/to/redmine/plugins
-   git clone https://github.com/enricohuang/redmine_mermaid.git
+   git clone https://github.com/alecghica/redmine_mermaid.git
    ```
 
 2. Restart Redmine:
@@ -104,6 +105,10 @@ graph TD
 
 This is the safest Textile syntax because Redmine does not process the contents of `<pre>` blocks, so arrows (`-->`) and other Mermaid syntax are preserved as-is.
 
+As of version `1.1.2`, the plugin also handles the Redmine Textile output where
+`<pre class="mermaid">` is rewritten to a plain `<div class="pre-wrapper"><pre>...</pre></div>`
+before it reaches the browser.
+
 **Alternative — `<pre><code class="mermaid">`:**
 
 ```
@@ -132,11 +137,12 @@ When the page is viewed, the diagram source is replaced with a rendered SVG.
 
 1. The plugin hooks into `view_layouts_base_html_head` to inject a `<script type="module">` on every page
 2. The script imports Mermaid.js from jsDelivr CDN
-3. On page load it detects mermaid content in four ways:
+3. On page load it detects mermaid content in five ways:
    - `<pre><code data-language="mermaid">` — CommonMark fenced block output
    - `<pre><code class="mermaid">` — Textile `<pre><code>` style
    - `<pre class="mermaid">` — Textile `<pre>` style (recommended)
    - `<div class="mermaid">` — standard mermaid.js style
+   - `<div class="pre-wrapper"><pre>...</pre></div>` when the first line is a Mermaid diagram declaration
 4. Each detected element is rendered as an SVG diagram in place
 5. Pages without mermaid content have no rendering overhead (the script exits early)
 
