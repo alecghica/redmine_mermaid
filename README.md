@@ -18,6 +18,7 @@ Claude Code assisted with the implementation.
 | 1.0.0          | 5.x / 6.x | 3.0+ | CommonMark only        |
 | 1.1.1          | 5.x / 6.x | 3.0+ | CommonMark + Textile   |
 | 1.1.2          | 5.x / 6.x | 3.0+ | CommonMark + Textile   |
+| 1.2.0          | 5.x / 6.x | 3.0+ | CommonMark + Textile   |
 
 ## Screenshots
 
@@ -41,7 +42,7 @@ Advanced sequence diagrams with participants, activation boxes, alt/else blocks,
 
 ## Supported Diagram Types
 
-All diagram types supported by Mermaid.js v11 work out of the box, including:
+All diagram types supported by Mermaid.js v12 work out of the box, including:
 
 - Flowchart / Graph
 - Sequence Diagram
@@ -132,11 +133,13 @@ graph TD
 The `<notextile>` wrapper is required here because Textile would otherwise mangle `-->` arrows inside `<div>` blocks.
 
 When the page is viewed, the diagram source is replaced with a rendered SVG.
+Large diagrams keep their natural size and can be scrolled horizontally in the
+Redmine content area.
 
 ## How It Works
 
 1. The plugin hooks into `view_layouts_base_html_head` to inject a `<script type="module">` on every page
-2. The script imports Mermaid.js from jsDelivr CDN
+2. The script imports Mermaid.js 12.4.1 from jsDelivr CDN. Mermaid's default theme and layout are used unless a diagram overrides them in its own configuration.
 3. On page load it detects mermaid content in five ways:
    - `<pre><code data-language="mermaid">` — CommonMark fenced block output
    - `<pre><code class="mermaid">` — Textile `<pre><code>` style
@@ -144,7 +147,8 @@ When the page is viewed, the diagram source is replaced with a rendered SVG.
    - `<div class="mermaid">` — standard mermaid.js style
    - `<div class="pre-wrapper"><pre>...</pre></div>` when the first line is a Mermaid diagram declaration
 4. Each detected element is rendered as an SVG diagram in place
-5. Pages without mermaid content have no rendering overhead (the script exits early)
+5. Redmine's AJAX Preview is watched and newly inserted diagrams are rendered
+6. Pages without mermaid content have no rendering overhead (the script exits early)
 
 Non-mermaid code blocks are completely unaffected.
 

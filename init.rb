@@ -4,6 +4,6 @@ Redmine::Plugin.register :redmine_mermaid do
   name 'Redmine Mermaid'
   author 'Redmine Mermaid Plugin'
   description 'Renders Mermaid diagrams in Markdown and Textile text fields'
-  version '1.1.2'
+  version '1.2.0'
   url 'https://github.com/alecghica/redmine_mermaid'
 end

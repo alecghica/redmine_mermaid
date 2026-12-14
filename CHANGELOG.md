@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 — 2026-12-14
+
+### Changed
+
+- update Mermaid from the floating v11 CDN release to pinned v12.4.1
+- use Mermaid v12 default theme and layout so diagrams match the current Live Editor more closely
+
+### Fixed
+
+- preserve the SVG's natural width and allow horizontal scrolling for large diagrams
+- render Mermaid diagrams in Redmine previews for issue descriptions, notes, and wiki pages
+
 ## 1.1.2
 
 - detect Mermaid diagrams in Redmine Textile output when Redmine rewrites
