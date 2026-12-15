@@ -16,7 +16,7 @@ let onMutation;
 let previewVisible = false;
 let renderCount = 0;
 const pre = {
-  classList: { add() {} },
+  classList: { add() {}, contains() { return false; } },
   querySelector() { return null; },
   textContent: ''
 };
@@ -62,5 +62,21 @@ onMutation([{
 
 setImmediate(() => {
   assert.equal(renderCount, 1, 'AJAX preview update renders the Mermaid block');
-  console.log('Preview rendering OK');
+  const plainPre = {
+    classList: {
+      add() {},
+      contains() { return false; }
+    },
+    textContent: 'flowchart LR\nA-->B',
+    querySelector() { return null; }
+  };
+  document.querySelectorAll = selector => selector.includes('.wiki-preview pre') ? [plainPre] : [];
+  onMutation([{
+    target: { nodeType: 1, closest: () => ({}) },
+    addedNodes: [{ nodeType: 3 }]
+  }]);
+  setImmediate(() => {
+    assert.equal(renderCount, 2, 'issue description preview renders a plain Mermaid pre block');
+    console.log('Preview rendering OK');
+  });
 });

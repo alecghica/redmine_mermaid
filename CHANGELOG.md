@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15
+
+### Fixed
+
+- detect Mermaid diagrams in plain preformatted issue description previews
+
 ## 1.2.0 — 2026-12-14
 
 ### Changed
